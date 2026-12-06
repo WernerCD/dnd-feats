@@ -1,4 +1,10 @@
 """Feats & Origins site checks, run by tools/smoke_test.py (STYLE.md 7) with  run(page, base, check)."""
+import json
+import os
+import tempfile
+from pathlib import Path
+
+DATA = json.loads((Path(__file__).resolve().parents[1] / "site" / "data" / "feats.json").read_text(encoding="utf-8"))
 
 
 def run(page, base, check):
@@ -20,7 +26,7 @@ def run(page, base, check):
     go("?ed=2024")
     core = cards()
     check("books=" not in page.url, "[feats] default sources are not written into the link")
-    check(page.locator("#srcSum").inner_text() == "Sources: core books", "[feats] Sources starts on the core books")
+    check(page.locator("#srcSum").inner_text() == "Books: default", "[feats] Books starts on the default (core books)")
     page.locator("#srcPick summary").click()
     check(page.locator("#srcList .src-group").first.inner_text().lower() == "core rules", "[feats] Sources lists the core rules first")
     check(page.locator('#srcList [data-src="WoW"]').count() == 1 and not page.locator('#srcList [data-src="WoW"]').is_checked(),
@@ -28,7 +34,7 @@ def run(page, base, check):
     page.locator("#srcAll").click()
     check(cards() > core and "books=all" in page.url, "[feats] Select all adds the other books and goes in the link")
     page.locator("#srcCore").click()
-    check(cards() == core and "books=" not in page.url, "[feats] Core books returns to the default")
+    check(cards() == core and "books=" not in page.url, "[feats] Default returns to the core books")
     page.keyboard.press("Escape")
 
     # search and filters are kept in the link
@@ -86,3 +92,74 @@ def run(page, base, check):
     go("?ed=2024")
     check(page.locator("#impCard").is_hidden(), "[feats] the same import isn't offered twice")
     page.evaluate("localStorage.removeItem('dnd.characters')")
+
+    # Sources bar (shared sources.js v2.0, STYLE 6n): std + facts on by default; OGL and CC BY third-party opt in
+    page.evaluate("Object.keys(localStorage).filter(k => k.startsWith('dnd.lic.')).forEach(k => localStorage.removeItem(k))")
+    lic = DATA["lic"]
+    n_ogl, n_third = lic["ogl"]["count"], lic["third"]["count"]
+    ogl_reqs = []
+    page.on("request", lambda r: ogl_reqs.append(r.url) if "lic-ogl" in r.url or "lic-third" in r.url else None)
+    go("?ed=2014")
+    boxes = dict(page.locator("#licCtl input[data-lic]").evaluate_all("l => l.map(i => [i.dataset.lic, i.checked])"))
+    check(boxes == {"std": True, "facts": True, "ogl": False, "third": False}, f"[feats] Sources bar: Standard and facts on, OGL/third-party off by default ({boxes})")
+    n_std = sum(1 for k in ("feats", "species", "backgrounds") for r in DATA[k] if r["ed"] == "2014" and r["srd"])
+    n_facts = sum(1 for k in ("feats", "species", "backgrounds") for r in DATA[k] if r["ed"] == "2014" and not r["srd"])
+    nums = page.locator("#licCtl .lic-n").all_inner_texts()
+    check(nums == [str(n_std), str(n_facts), str(n_ogl), str(n_third)], f"[feats] each source class shows its count ({nums} vs {[n_std, n_facts, n_ogl, n_third]})")
+    n0 = cards()
+    check(page.locator("#list .card .lic-badge.lic-std, #list .card .lic-badge.lic-facts").count() == n0
+          and page.locator("#list .card .lic-badge.lic-ogl, #list .card .lic-badge.lic-third").count() == 0, f"[feats] default list: SRD and facts badges only ({n0})")
+    page.wait_for_timeout(200)
+    check(not ogl_reqs, "[feats] the OGL / CC BY files are not fetched until ticked")
+    page.locator("#licCtl input[data-lic=ogl]").check()
+    want = lic["ogl"]["n"]["feats"]
+    page.wait_for_function(f"document.querySelectorAll('#list .card .lic-badge.lic-ogl').length === {want}", timeout=15000)
+    check(cards() == n0 + want and any("lic-ogl" in u for u in ogl_reqs) and "lic=std.facts.ogl" in page.url,
+          f"[feats] ticking OGL loads it and adds its {want} feats with the OGL badge ({cards()} cards)")
+    page.locator('.tabs [data-tab="species"]').click()
+    check(page.locator("#list .card .lic-badge.lic-ogl").count() == lic["ogl"]["n"]["species"], "[feats] the Species tab adds the OGL species")
+    page.locator('.tabs [data-tab="feats"]').click()
+    page.locator("#licCtl input[data-lic=third]").check()
+    want3 = lic["third"]["n"]["feats"]
+    page.wait_for_function(f"document.querySelectorAll('#list .card .lic-badge.lic-third').length === {want3}", timeout=15000)
+    check(cards() == n0 + want + want3, f"[feats] ticking Third-party (CC BY / ORC) adds its {want3} feats with that badge")
+    page.locator("#srcPick summary").click()
+    groups = page.locator("#srcList .src-group").all_inner_texts()
+    check(groups and groups[-1].lower() == "third-party" and page.locator('#srcList [data-src="o5e-toh"]').is_checked(),
+          f"[feats] the Books menu lists the third-party books under Third-party, ticked ({groups})")
+    page.keyboard.press("Escape")
+    page.locator("#licCtl input[data-lic=std]").uncheck()
+    page.locator("#licCtl input[data-lic=facts]").uncheck()
+    page.wait_for_timeout(300)
+    check(cards() == want + want3 and page.locator("#list .card .lic-badge.lic-std, #list .card .lic-badge.lic-facts").count() == 0,
+          "[feats] unticking Standard and facts leaves only the third-party feats")
+    page.evaluate("Object.keys(localStorage).filter(k => k.startsWith('dnd.lic.')).forEach(k => localStorage.removeItem(k))")
+    # an OGL deep link with OGL unticked: the class loads and the entry opens with its text and OGL credit
+    go("?id=ogl-boundless-reserves-toh")
+    page.wait_for_selector("#detail[open]", timeout=15000)
+    body = page.locator("#dBody").inner_text()
+    check(page.locator("#dTitle").inner_text() == "Boundless Reserves" and "replenish your ki" in body and "Open Game License" in body
+          and page.locator("#dBody .lic-badge.lic-ogl").count() == 1, "[feats] an OGL ?id= link opens the entry with its full text, badge and OGL credit")
+    page.keyboard.press("Escape")
+    page.locator("#licCtl [data-lic-credits]").click()
+    page.wait_for_selector("dialog.lic-dlg[open]", timeout=3000)
+    dlg = page.locator("dialog.lic-dlg").inner_text()
+    check("Tome of Heroes" in dlg and "Open Design" in dlg and "Creative Commons" in dlg, "[feats] Credits lists each book's Section 15 / CC BY line")
+    page.locator("dialog.lic-dlg summary").click()
+    pre = page.locator("dialog.lic-dlg pre").inner_text()
+    check("OPEN GAME LICENSE" in pre.upper() and "15. COPYRIGHT NOTICE" in pre, "[feats] Credits carries the full OGL 1.0a with Section 15")
+    check(page.locator("#licCtl input[data-lic=private]").count() == 0, "[feats] no Private full text box without a loaded pack")
+    # a private pack (a tiny test file): the box appears, and a facts entry shows the pack text, marked private
+    fake = os.path.join(tempfile.mkdtemp(), "test-pack.json")
+    with open(fake, "w", encoding="utf-8") as f:
+        json.dump({"v": 1, "kind": "dnd-private-pack", "built": "test", "texts": {"species": {"aarakocra|DMG": "TEST PACK TEXT for Aarakocra."}}}, f)
+    page.locator("dialog.lic-dlg input[data-lic-file]").set_input_files(fake)
+    page.wait_for_function("document.querySelector('#licCtl input[data-lic=private]')", timeout=5000)
+    page.locator("dialog.lic-dlg [data-lic-close]").click()
+    check(not page.locator("#licCtl input[data-lic=private]").is_checked(), "[feats] a loaded pack adds the Private full text box, unticked")
+    go("?lic=std.facts.private&id=dmg_aarakocra")
+    page.wait_for_selector("#detail[open]", timeout=5000)
+    check(page.locator("#dBody .lic-text-private").count() == 1 and "TEST PACK TEXT" in page.locator("#dBody .lic-text-private").inner_text(),
+          "[feats] with Private ticked, a facts entry shows the pack text, marked private")
+    page.keyboard.press("Escape")
+    page.evaluate("indexedDB.deleteDatabase('dnd-pack'); Object.keys(localStorage).filter(k => k.startsWith('dnd.lic.')).forEach(k => localStorage.removeItem(k))")

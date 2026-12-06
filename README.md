@@ -6,7 +6,8 @@ Browse D&D 5e feats, species (races) and backgrounds for the **2014** and **2024
 
 ## Features
 - Pick the rules edition (2014 or 2024) and a tab: **Feats**, **Species** or **Backgrounds**. Search names, summaries and rules text.
-- Filters: feat category (Origin, General, Fighting Style, Epic Boon, Dragonmark, Dark Gift, Racial), kind of prerequisite, the ability score an entry can raise, a searchable **Sources** picker (shared `sources.js`: core rules first and ticked by default, other books grouped below; Core books / Select all / Clear all / SRD only) and repeatable feats.
+- Filters: feat category (Origin, General, Fighting Style, Epic Boon, Dragonmark, Dark Gift, Racial), kind of prerequisite, the ability score an entry can raise, a searchable **Books** picker (shared `sources.js`: core rules first and ticked by default, other books grouped below, third-party books under "Third-party"; Default / Select all / Clear all / SRD only) and repeatable feats.
+- **Sources bar** (shared `sources.js` v2.0, STYLE 6n): every entry belongs to one licence class with a badge: **Standard (SRD)** and **Official, facts only** (on by default), **OGL** and **Third-party (CC BY / ORC)** (full third-party text, opt in, fetched only when ticked; 2014 rules), and **Private full text** (the reader's own pack file, kept in the browser; shown on facts-only entries). Link `?lic=std.facts.ogl`, stored in `dnd.lic.dnd-feats`. **Credits** lists every book's copyright line and the full OGL with Section 15.
 - Full SRD text for the SRD's feats, species and backgrounds. Everything else in the official books is listed with its facts (book, page, category, prerequisite, ability increase, size and speed, skills, tools, granted feat) and an original one-line summary.
 - **Characters** (shared with the other D&D Toolbox tools through `character.js`): each feat card shows whether the active character **Qualifies**, is **Not yet** there, or needs a **Check** (campaign, background feature, tool proficiency and other things the character record doesn't hold). Checked: level, class level, ability scores, spellcasting, Fighting Style, armor and weapon training from class, feats already taken, species and background.
 - Mark feats **Taken** or **Planned**, and set the character's **species** and **background**. Stored in the shared `dnd.characters` record under `links['dnd-feats']` as `{ taken: [ids], planned: [ids], species: id, background: id }`, and carried by the character's share link. A summary `{v: 1, ed, feats: [{n, cat, status}], species, background}` is published with `DndChar.setSheet` for the hub's Character Sheet and Party pages.
@@ -30,6 +31,7 @@ Browse D&D 5e feats, species (races) and backgrounds for the **2014** and **2024
 | `sort=name\|cat\|src\|ok` | Sort order |
 | `id=<entry id>` | Open one entry, for example `id=srd-2024_alert` or `id=xphb_great-weapon-master` |
 | `char=<character id>` | Make that shared character active (character.js) |
+| `lic=std.facts.ogl.third` | Sources bar classes (shared sources.js); left out when it's the default `std.facts`. An `id=ogl-...` / `id=third-...` link loads that class by itself |
 
 Example, the feats a character can take at its level 8 ASI: `https://wernercd.github.io/dnd-feats/?ed=2024&char=<id>&at=8&show=ok&cat=General`.
 
@@ -42,14 +44,17 @@ The repo and site are public, so only freely licensed text is reproduced.
 | SRD 5.2 feats, species and backgrounds (2024 rules) | Same endpoints, `srd-2024` | Full text |
 | Feats, species and backgrounds from other official books | Facts compiled from the community [5etools-src](https://github.com/5etools-mirror-3/5etools-src) dataset | **Facts only**: name, book, page, category, prerequisite, ability increase, size, speed, skills, tools, granted feat. No rules text |
 | One-line summaries | Written for this site (`data-src/summaries.json`) | Original text |
+| Third-party feats, species, backgrounds (OGL 1.0a: Tome of Heroes, Tal'Dorei Campaign Setting, Open5e Originals) | `data-src/lic-ogl.json`, exported from the private dnd-superset (Open5e data) with Section 15 lines | Full text, opt in (OGL box) |
+| Third-party feats and backgrounds (CC BY 4.0: EN Publishing's A5e Adventurer's Guide, Dungeon Delver's Guide, Gate Pass Gazette) | `data-src/lic-third.json`, same export | Full text, opt in (Third-party box) |
 
-Nothing is taken from D&D Beyond. Partnered and third-party products and the free web supplements are left out of the index.
+Nothing is taken from D&D Beyond. Partnered products and the free web supplements are left out of the index. Third-party content comes only from the `lic-*.json` exports (never scraped) and stays out of `search.json` and `offline.json`.
 
 ## Layout
 | Path | What |
 |---|---|
 | `site/` | The static site (HTML/CSS/JS, no build step) |
-| `site/data/feats.json` | Generated data, rebuilt by CI on every push |
+| `site/data/feats.json` | Generated data, rebuilt by CI on every push (includes the Sources bar counts, credits and third-party book names) |
+| `site/data/lic-ogl.json`, `site/data/lic-third.json` | Generated third-party entries, fetched only when that class is ticked |
 | `site/search.json` | Names and `?id=` links for the hub's "Search every tool" box, generated with the data |
 | `site/sw.js`, `site/offline.js`, `site/offline.json` | Shared offline support; `offline.json` lists the data file to save |
 | `site/icons/`, `site/og.png`, `site/manifest.webmanifest` | App icons and link preview, copied from the hub's `shared/images/dnd-feats/` |

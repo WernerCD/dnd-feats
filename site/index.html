@@ -72,6 +72,7 @@
       <input type="search" id="search" placeholder="Name, summary, rules text...">
     </div>
   </div>
+  <div class="wrap" id="licCtl"></div>
   <div class="wrap filters">
     <details class="srcpick fpick feat-only" id="catPick">
       <summary id="catSum">Category</summary>
@@ -99,10 +100,10 @@
       </div>
     </details>
     <details class="srcpick" id="srcPick">
-      <summary id="srcSum">Sources</summary>
+      <summary id="srcSum">Books</summary>
       <div class="srcpop">
-        <input type="search" id="srcQ" placeholder="Find a book..." aria-label="Filter sources">
-        <div class="srcbtns"><button type="button" id="srcCore">Core books</button><button type="button" id="srcAll">Select all</button><button type="button" id="srcNone">Clear all</button><button type="button" id="srcSrd">SRD only</button></div>
+        <input type="search" id="srcQ" placeholder="Find a book..." aria-label="Filter books">
+        <div class="srcbtns"><button type="button" id="srcCore" title="The core rules, plus the books of any third-party class ticked in the Sources bar">Default</button><button type="button" id="srcAll">Select all</button><button type="button" id="srcNone">Clear all</button><button type="button" id="srcSrd">SRD only</button></div>
         <div id="srcList" class="srclist"></div>
       </div>
     </details>
@@ -146,13 +147,14 @@
     <p>Browse feats, species (races) and backgrounds for the 2014 rules (SRD 5.1) and the 2024 rules (SRD 5.2). Entries from the free System Reference Documents show their full rules text. Entries from the other official books are listed as an index: name, book, page, category, prerequisite, ability increase and a one-line summary written for this site, so you know where to look them up.</p>
     <p>Pick a character in the header (shared with the other D&amp;D Toolbox tools) to see which feats it qualifies for, mark feats as taken or planned, and set its species and background so species prerequisites can be checked. Prerequisites that depend on things the character record doesn't hold (a campaign, a background feature, a tool) are marked <em>check</em> rather than guessed.</p>
     <p>Text marked <em>SRD 5.1</em> or <em>SRD 5.2</em> comes from the System Reference Documents 5.1 and 5.2 by Wizards of the Coast LLC, available at <a href="https://dnd.wizards.com/resources/systems-reference-document" rel="noopener">dnd.wizards.com</a> and licensed under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener">Creative Commons Attribution 4.0 International License</a>. It was retrieved through the <a href="https://open5e.com" rel="noopener">Open5e</a> API. The index of other books (facts only, no rules text) was compiled from the community <a href="https://github.com/5etools-mirror-3/5etools-src" rel="noopener">5etools</a> dataset; the summaries are original. Unofficial fan content; not affiliated with or endorsed by Wizards of the Coast.</p>
+    <p>The <b>Sources</b> bar picks which kinds of entry are listed (each card carries a badge): <b>Standard (SRD)</b>, the free SRD text; <b>Official, facts only</b>, the index of the other official books (both on by default); <b>OGL</b>: full text of third-party feats, species and backgrounds published under the Open Game License 1.0a (Kobold Press's Tome of Heroes, Green Ronin's Tal'Dorei Campaign Setting, Open5e's own), via <a href="https://open5e.com" rel="noopener">Open5e</a>; and <b>Third-party (CC BY / ORC)</b>: feats and backgrounds from EN Publishing's Level Up Advanced 5th Edition books under CC BY 4.0. The third-party entries are written for the 2014 rules, so they are listed with the 2014 edition. With a private pack loaded (your own file, kept in this browser), a <b>Private full text</b> box shows its text on facts-only entries. The bar's <b>Credits</b> button lists every book with its copyright line and the full Open Game License with its Section 15.</p>
     <p class="muted" id="generated"></p>
     <p><a href="changes.html">See what's changed</a></p>
   </section>
 
   <section class="about" id="sources" data-reveal>
     <h2>Source material</h2>
-    <p class="muted">Every book the entries on this site come from, with counts per rules edition. The SRDs are free; the others are official books. The Sources menu starts with the core rules ticked; every other book is one tick away.</p>
+    <p class="muted">Every book the entries on this site come from, with counts per rules edition. The SRDs are free; the others are official books. The Books menu starts with the core rules ticked; every other book is one tick away. Third-party books are listed under the Sources bar's Credits.</p>
     <ul id="srcLinks" class="srclinks"></ul>
     <p class="small muted">The free rules: <a href="https://www.dndbeyond.com/sources/dnd/basic-rules-2014" rel="noopener">Basic Rules (2014)</a> and <a href="https://www.dndbeyond.com/sources/dnd/br-2024" rel="noopener">Free Rules (2024)</a>.</p>
   </section>
