@@ -159,6 +159,10 @@ def run(page, base, check):
     check(not page.locator("#licCtl input[data-lic=private]").is_checked(), "[feats] a loaded pack adds the Private full text box, unticked")
     go("?lic=std.facts.private&id=dmg_aarakocra")
     page.wait_for_selector("#detail[open]", timeout=5000)
+    try:  # the pack comes from IndexedDB asynchronously; the card re-renders once it is ready
+        page.wait_for_selector("#dBody .lic-text-private", timeout=5000)
+    except Exception:
+        pass
     check(page.locator("#dBody .lic-text-private").count() == 1 and "TEST PACK TEXT" in page.locator("#dBody .lic-text-private").inner_text(),
           "[feats] with Private ticked, a facts entry shows the pack text, marked private")
     page.keyboard.press("Escape")
